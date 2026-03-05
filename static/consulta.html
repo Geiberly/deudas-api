@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Consulta de Deuda</title>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:        #0d0f14;
+      --surface:   #161922;
+      --border:    #252933;
+      --accent:    #e8c96d;
+      --accent2:   #5b8ff9;
+      --red:       #f47474;
+      --green:     #5cd98a;
+      --text:      #e8eaf0;
+      --muted:     #6b7280;
+      --radius:    14px;
+    }
+
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 0 16px 60px;
+    }
+
+    /* ── Header ── */
+    header {
+      width: 100%;
+      max-width: 520px;
+      padding: 36px 0 24px;
+      text-align: center;
+    }
+    .logo-dot {
+      width: 44px; height: 44px;
+      background: var(--accent);
+      border-radius: 50%;
+      margin: 0 auto 16px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 22px;
+    }
+    header h1 {
+      font-family: 'DM Serif Display', serif;
+      font-size: 1.7rem;
+      font-weight: 400;
+      letter-spacing: -0.02em;
+      color: var(--text);
+    }
+    header p {
+      margin-top: 6px;
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
+    /* ── Card ── */
+    .card {
+      width: 100%; max-width: 520px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 28px;
+      margin-top: 8px;
+      animation: fadeUp .45s ease both;
+    }
+    @keyframes fadeUp {
+      from { opacity:0; transform: translateY(18px); }
+      to   { opacity:1; transform: translateY(0); }
+    }
+
+    /* ── Loading / Error ── */
+    #loading, #error {
+      text-align: center;
+      padding: 48px 0;
+    }
+    .spinner {
+      width: 38px; height: 38px;
+      border: 3px solid var(--border);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin .7s linear infinite;
+      margin: 0 auto 16px;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    #error { color: var(--red); }
+    .error-icon { font-size: 2.5rem; margin-bottom: 12px; }
+    #error p { color: var(--muted); margin-top: 8px; font-size: .9rem; }
+
+    /* ── Cliente header ── */
+    .cliente-header {
+      display: flex; align-items: center; gap: 16px;
+      padding-bottom: 22px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 22px;
+    }
+    .avatar {
+      width: 52px; height: 52px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #2a3a5e, #1e2a45);
+      border: 2px solid var(--accent2);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.4rem; flex-shrink: 0;
+    }
+    .cliente-info h2 {
+      font-family: 'DM Serif Display', serif;
+      font-size: 1.15rem;
+      font-weight: 400;
+    }
+    .cliente-info small {
+      color: var(--muted);
+      font-size: .82rem;
+    }
+    .badge {
+      margin-left: auto;
+      padding: 4px 12px;
+      border-radius: 20px;
+      font-size: .75rem;
+      font-weight: 600;
+      letter-spacing: .04em;
+    }
+    .badge.deuda    { background: rgba(244,116,116,.15); color: var(--red); border: 1px solid rgba(244,116,116,.3); }
+    .badge.al-dia   { background: rgba(92,217,138,.15);  color: var(--green); border: 1px solid rgba(92,217,138,.3); }
+
+    /* ── Resumen ── */
+    .resumen-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 22px;
+    }
+    .resumen-item {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px;
+    }
+    .resumen-item label {
+      display: block;
+      font-size: .75rem;
+      color: var(--muted);
+      margin-bottom: 6px;
+      text-transform: uppercase;
+      letter-spacing: .06em;
+    }
+    .resumen-item .monto {
+      font-size: 1.35rem;
+      font-weight: 600;
+      color: var(--text);
+    }
+    .resumen-item .monto.red   { color: var(--red); }
+    .resumen-item .monto.amber { color: var(--accent); }
+    .resumen-item .monto.green { color: var(--green); }
+    .resumen-item .monto.blue  { color: var(--accent2); }
+
+    /* ── Facturas ── */
+    .section-title {
+      font-size: .75rem;
+      text-transform: uppercase;
+      letter-spacing: .08em;
+      color: var(--muted);
+      margin-bottom: 12px;
+    }
+    .factura-item {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 16px;
+      margin-bottom: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      transition: border-color .2s;
+    }
+    .factura-item:hover { border-color: var(--accent2); }
+    .factura-left { flex: 1; min-width: 0; }
+    .factura-id {
+      font-size: .8rem;
+      font-weight: 600;
+      color: var(--accent2);
+      margin-bottom: 3px;
+    }
+    .factura-fecha {
+      font-size: .78rem;
+      color: var(--muted);
+    }
+    .factura-right { text-align: right; flex-shrink: 0; }
+    .factura-monto {
+      font-size: 1rem;
+      font-weight: 600;
+    }
+    .factura-estado {
+      font-size: .7rem;
+      margin-top: 3px;
+    }
+    .estado-vencida   { color: var(--red); }
+    .estado-pendiente { color: var(--accent); }
+    .estado-parcial   { color: var(--accent2); }
+
+    .no-deuda {
+      text-align: center;
+      padding: 32px 0;
+      color: var(--green);
+      font-size: 1rem;
+    }
+    .no-deuda span { font-size: 2rem; display: block; margin-bottom: 10px; }
+
+    footer {
+      margin-top: 28px;
+      color: var(--muted);
+      font-size: .78rem;
+      text-align: center;
+    }
+
+    /* ── Input de cédula ── */
+    .input-label {
+      display: block;
+      font-size: .75rem;
+      text-transform: uppercase;
+      letter-spacing: .07em;
+      color: var(--muted);
+      margin-bottom: 10px;
+    }
+    .input-row {
+      display: flex;
+      gap: 10px;
+    }
+    #input-cedula {
+      flex: 1;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 13px 16px;
+      color: var(--text);
+      font-size: 1rem;
+      font-family: 'DM Sans', sans-serif;
+      outline: none;
+      transition: border-color .2s;
+    }
+    #input-cedula:focus {
+      border-color: var(--accent2);
+    }
+    #input-cedula::placeholder { color: var(--muted); }
+    #btn-buscar {
+      background: var(--accent);
+      color: #0d0f14;
+      border: none;
+      border-radius: 10px;
+      padding: 13px 20px;
+      font-size: .9rem;
+      font-weight: 600;
+      font-family: 'DM Sans', sans-serif;
+      cursor: pointer;
+      transition: opacity .2s, transform .1s;
+      white-space: nowrap;
+    }
+    #btn-buscar:hover  { opacity: .85; }
+    #btn-buscar:active { transform: scale(.97); }
+    #input-error {
+      margin-top: 10px;
+      color: var(--red);
+      font-size: .82rem;
+    }
+    .btn-volver {
+      display: block;
+      width: 100%;
+      background: transparent;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 11px;
+      color: var(--muted);
+      font-size: .85rem;
+      font-family: 'DM Sans', sans-serif;
+      cursor: pointer;
+      transition: border-color .2s, color .2s;
+    }
+    .btn-volver:hover { border-color: var(--accent2); color: var(--text); }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="logo-dot">💳</div>
+    <h1>Estado de Cuenta</h1>
+    <p>Ingresa tu cédula para consultar tu deuda</p>
+  </header>
+
+  <!-- ── PASO 1: Ingresar cédula ── -->
+  <div class="card" id="pantalla-buscar">
+    <label class="input-label">Número de cédula / documento</label>
+    <div class="input-row">
+      <input
+        id="input-cedula"
+        type="text"
+        inputmode="numeric"
+        placeholder="Ej: 12345678"
+        maxlength="20"
+        autocomplete="off"
+      />
+      <button id="btn-buscar" onclick="iniciarBusqueda()">Consultar</button>
+    </div>
+    <p id="input-error" style="display:none"></p>
+  </div>
+
+  <!-- ── PASO 2: Cargando ── -->
+  <div class="card" id="loading" style="display:none">
+    <div class="spinner"></div>
+    <p style="color:var(--muted);text-align:center">Consultando tu información…</p>
+  </div>
+
+  <!-- ── PASO 2: Error ── -->
+  <div class="card" id="error" style="display:none">
+    <div class="error-icon">⚠️</div>
+    <p id="error-msg">No se pudo encontrar el cliente.</p>
+    <p>Verifica tu cédula o comunícate con nosotros.</p>
+    <button class="btn-volver" onclick="volver()">← Intentar de nuevo</button>
+  </div>
+
+  <!-- ── PASO 3: Resultado ── -->
+  <div class="card" id="resultado" style="display:none">
+    <!-- Se construye dinámicamente -->
+  </div>
+
+  <footer>Información actualizada en tiempo real · Solo para consulta</footer>
+
+  <script>
+    // Permitir Enter en el input
+    document.getElementById('input-cedula').addEventListener('keydown', e => {
+      if (e.key === 'Enter') iniciarBusqueda();
+    });
+
+    function volver() {
+      document.getElementById('error').style.display     = 'none';
+      document.getElementById('resultado').style.display = 'none';
+      document.getElementById('pantalla-buscar').style.display = 'block';
+      document.getElementById('input-cedula').value = '';
+      document.getElementById('input-error').style.display = 'none';
+    }
+
+    async function iniciarBusqueda() {
+      const cedula = document.getElementById('input-cedula').value.trim();
+      const inputErr = document.getElementById('input-error');
+
+      if (!cedula) {
+        inputErr.textContent = 'Por favor ingresa tu número de cédula.';
+        inputErr.style.display = 'block';
+        return;
+      }
+      inputErr.style.display = 'none';
+
+      // Mostrar loading
+      document.getElementById('pantalla-buscar').style.display = 'none';
+      document.getElementById('loading').style.display = 'block';
+
+      try {
+        const res = await fetch(`/api/deuda/${encodeURIComponent(cedula)}`);
+        if (!res.ok) {
+          const body = await res.json().catch(() => ({}));
+          throw new Error(body.detail ?? 'error');
+        }
+        const data = await res.json();
+        renderResultado(data);
+      } catch (err) {
+        document.getElementById('loading').style.display = 'none';
+        document.getElementById('error').style.display   = 'block';
+        document.getElementById('error-msg').textContent =
+          err.message.toLowerCase().includes('no encontrado')
+            ? 'No encontramos ninguna cuenta con esa cédula.'
+            : 'Error al consultar. Intenta más tarde.';
+      }
+    }
+
+    function fmtUSD(n) {
+      return new Intl.NumberFormat('es-VE', { style: 'currency', currency: 'USD',
+        minimumFractionDigits: 2 }).format(n);
+    }
+    function fmtBS(n) {
+      return new Intl.NumberFormat('es-VE', { minimumFractionDigits: 2,
+        maximumFractionDigits: 2 }).format(n) + ' Bs.';
+    }
+    function fmtFecha(d) {
+      if (!d) return '—';
+      return new Date(d).toLocaleDateString('es-VE',
+        { day: '2-digit', month: 'short', year: 'numeric' });
+    }
+
+    const STATUS_LABEL = {
+      pending: { text: 'Pendiente',    css: 'amber' },
+      overdue: { text: 'Vencida',      css: 'red'   },
+      partial: { text: 'Pago parcial', css: 'blue'  },
+      paid:    { text: 'Al día',       css: 'green' },
+    };
+
+    function renderResultado(data) {
+      const { cliente, deuda } = data;
+      const sinDeuda   = !deuda.tiene_deuda;
+      const badgeClass = sinDeuda ? 'al-dia' : 'deuda';
+      const badgeText  = sinDeuda ? '✓ Al día' : '● Con deuda';
+      const st = STATUS_LABEL[deuda.status] ?? { text: deuda.status, css: 'amber' };
+      const tieneUSD = deuda.balance_usd > 0;
+      const tieneBs  = deuda.balance_bs  > 0;
+
+      document.getElementById('resultado').innerHTML = `
+        <div class="cliente-header">
+          <div class="avatar">👤</div>
+          <div class="cliente-info">
+            <h2>${cliente.name}</h2>
+            <small>${cliente.document_type ?? ''} ${cliente.document_number}</small>
+          </div>
+          <span class="badge ${badgeClass}">${badgeText}</span>
+        </div>
+
+        <div class="resumen-grid">
+          <div class="resumen-item">
+            <label>Saldo en USD</label>
+            <div class="monto ${tieneUSD ? 'red' : 'green'}">${fmtUSD(deuda.balance_usd)}</div>
+          </div>
+          <div class="resumen-item">
+            <label>Saldo en Bs.</label>
+            <div class="monto ${tieneBs ? 'amber' : 'green'}">${fmtBS(deuda.balance_bs)}</div>
+          </div>
+          <div class="resumen-item">
+            <label>Estado de cuenta</label>
+            <div class="monto ${st.css}">${st.text}</div>
+          </div>
+          <div class="resumen-item">
+            <label>Último pago</label>
+            <div class="monto" style="font-size:.95rem">${fmtFecha(deuda.last_paid_at)}</div>
+          </div>
+        </div>
+
+        ${sinDeuda
+          ? `<div class="no-deuda"><span>🎉</span>Tu cuenta está al día. ¡Gracias!</div>`
+          : `<div style="background:var(--bg);border:1px solid var(--border);border-radius:10px;
+                         padding:18px 20px;margin-top:4px">
+               <p class="section-title">Detalle</p>
+               <p style="font-size:.88rem;color:var(--muted);line-height:1.8">
+                 Última actividad: <span style="color:var(--text)">${fmtFecha(deuda.last_activity_at)}</span><br>
+                 Para regularizar tu deuda comunícate con nosotros.
+               </p>
+             </div>`
+        }
+
+        <button class="btn-volver" onclick="volver()" style="margin-top:20px">← Nueva consulta</button>
+      `;
+
+      document.getElementById('loading').style.display   = 'none';
+      document.getElementById('resultado').style.display = 'block';
+    }
+  </script>
+</body>
+</html>

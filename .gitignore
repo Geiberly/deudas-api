@@ -1,0 +1,24 @@
+# Entorno virtual
+venv/
+.venv/
+env/
+
+# Variables de entorno (¡NUNCA subir al repo!)
+.env
+
+# Python cache
+__pycache__/
+*.pyc
+*.pyo
+
+# QR generados
+qrs/
+
+# IDEs
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db
+    
